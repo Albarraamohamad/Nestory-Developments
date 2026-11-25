@@ -12,7 +12,7 @@ import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import ServicesP from "./pages/ServicesP";
 import ContactP from "./pages/ContactP";
-// import ProjectDetail from "./components/ProjectDetail"; // optional: for the /projects/:slug route below
+// import ProjectDetail from "./components/ProjectDetail"; // optional: for a /projects/:slug route
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -83,6 +83,17 @@ const NotFound = () => (
   </section>
 );
 
+/* The "Let's start a conversation" banner + form is skipped on /contact, where the page already has a form. */
+const BottomSections = () => {
+  const { pathname } = useLocation();
+  return (
+    <>
+      {pathname !== "/contact" && <Contact />}
+      <Footer />
+    </>
+  );
+};
+
 const App = () => {
   return (
     <div>
@@ -92,14 +103,13 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<AboutP />} />
-          <Route path="/projects" element={<ProjectsP />} />      
-          <Route path="/services" element={<ServicesP />} />      
-          <Route path="/contact" element={<ContactP />} />      
-
+          <Route path="/projects" element={<ProjectsP />} />
+          <Route path="/services" element={<ServicesP />} />
+          <Route path="/contact" element={<ContactP />} />
+          {/* <Route path="/projects/:slug" element={<ProjectDetail />} /> */}
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <Contact />
-        <Footer />
+        <BottomSections />
       </BrowserRouter>
     </div>
   );

@@ -1,28 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
 
 /**
- * Navbar (responsive, sticky)
- * npm i gsap
+ * Navbar (responsive, sticky, router-based)
+ * npm i gsap react-router-dom
  * Tailwind v3/v4. Fonts: Instrument Serif, Space Mono.
  *
- * - Sticky at the top, 56px tall (h-14). Render it above the hero:  <Navbar /> <NestoryHero /> ...
- * - Links scroll to sections by id: #home, #about, #projects, #services, #contact
- *   (uses Lenis if you set it up, native smooth scroll otherwise).
- * - The active link follows the section currently in view.
- * - base (<768px): hamburger + dropdown   md+: full bar
+ * - Must be rendered inside <BrowserRouter>. Sticky, 56px tall (h-14).
+ * - Every link is a react-router <Link> (client-side navigation, NO page reload), so deep
+ *   links never hit the server and can't 404 on mobile or desktop.
+ * - The active link follows the current route.
+ * - base (<768px): hamburger + dropdown (closes on navigation / Escape)   md+: full bar
  */
 
 const mono = { fontFamily: "'Space Mono', ui-monospace, monospace" };
 const serif = { fontFamily: "'Instrument Serif', Georgia, serif" };
-const NAV_H = 56;
 
 const NAV = [
-  { label: "Home", id: "" },
-  { label: "About", id: "about" },
-  { label: "Projects", id: "projects", corner: true },
-  { label: "Services", id: "services", corner: true },
-  { label: "Contact us", id: "contact", corner: true },
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  { label: "Projects", to: "/projects", corner: true },
+  { label: "Services", to: "/services", corner: true },
+  { label: "Contact us", to: "/contact", corner: true },
 ];
 
 const ArrowUpRight = ({ size = 14 }) => (
@@ -51,7 +51,9 @@ export default function Navbar() {
   const root = useRef(null);
   const menu = useRef(null);
   const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState("home");
+  const { pathname } = useLocation();
+
+  const isActive = (to) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 
   /* ---------- intro ---------- */
   useLayoutEffect(() => {
@@ -87,7 +89,9 @@ export default function Navbar() {
     }
   }, [open]);
 
-  /* ---------- close on Escape / when resizing up to desktop ---------- */
+  /* ---------- close the menu on route change, Escape, or when resizing up to desktop ---------- */
+  useEffect(() => { setOpen(false); }, [pathname]);
+
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     const mq = window.matchMedia("(min-width: 768px)");
@@ -100,27 +104,13 @@ export default function Navbar() {
     };
   }, []);
 
-  /* ---------- highlight the section in view ---------- */
-  useEffect(() => {
-    const els = NAV.map((n) => document.getElementById(n.id)).filter(Boolean);
-    if (!els.length) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((en) => en.isIntersecting && setCurrent(en.target.id)),
-      { rootMargin: "-45% 0px -50% 0px" }
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  /* ---------- scroll to a section (Lenis if available) ---------- */
-  const go = (e, id) => {
+  /* clicking the link of the page you're already on: close the menu and scroll to top */
+  const onNav = (to) => {
     setOpen(false);
-    const el = document.getElementById(id);
-    if (!el) return; // section not on this page: let the browser handle the hash
-    e.preventDefault();
-    if (window.__lenis) window.__lenis.scrollTo(el, { offset: -NAV_H });
-    else el.scrollIntoView({ behavior: "smooth" });
-    history.replaceState(null, "", `/${id}`);
+    if (pathname === to) {
+      if (window.__lenis) window.__lenis.scrollTo(0);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -131,21 +121,21 @@ export default function Navbar() {
       />
 
       <div className="flex h-14 items-stretch justify-between border-b border-neutral-200 pl-4 md:pl-5">
-        <a href="/" onClick={(e) => go(e, "home")} data-logo className="flex items-center" aria-label="Nestory home">
+        <Link to="/" onClick={() => onNav("/")} data-logo className="flex items-center" aria-label="Nestory home">
           <Logo />
-        </a>
+        </Link>
 
         {/* desktop / tablet */}
         <nav className="hidden md:flex" aria-label="Primary">
-          {NAV.map(({ label, id, corner, arrow }) => {
-            const active = current === id;
+          {NAV.map(({ label, to, corner, arrow }) => {
+            const active = isActive(to);
             return (
-              <div key={id} className="overflow-hidden">
-                <a
-                  href={`/${id}`}
-                  onClick={(e) => go(e, id)}
+              <div key={to} className="overflow-hidden">
+                <Link
+                  to={to}
+                  onClick={() => onNav(to)}
                   data-nav-cell
-                  aria-current={active ? "true" : undefined}
+                  aria-current={active ? "page" : undefined}
                   style={mono}
                   className={`relative flex h-full w-[96px] items-start border-l border-neutral-200 px-3 pt-4 text-[10px] uppercase tracking-wide transition-colors hover:bg-neutral-50 lg:w-[122px] lg:px-4 lg:text-[11px] ${
                     active ? "text-[#B8913F]" : "text-neutral-700"
@@ -155,7 +145,7 @@ export default function Navbar() {
                   {active && <span className="ml-2 mt-[3px] h-[7px] w-[7px] bg-[#B8913F]" />}
                   {corner && <span className="absolute bottom-1.5 right-2 text-[9px] text-neutral-500">↳</span>}
                   {arrow && <span className="absolute bottom-1.5 right-2 text-[11px] text-neutral-500">↵</span>}
-                </a>
+                </Link>
               </div>
             );
           })}
@@ -186,14 +176,14 @@ export default function Navbar() {
         className="absolute inset-x-0 top-full border-b border-neutral-200 bg-white md:hidden"
       >
         <ul>
-          {NAV.map(({ label, id }) => {
-            const active = current === id;
+          {NAV.map(({ label, to }) => {
+            const active = isActive(to);
             return (
-              <li key={id} className="border-b border-neutral-200 last:border-b-0">
-                <a
-                  href={`/${id}`}
+              <li key={to} className="border-b border-neutral-200 last:border-b-0">
+                <Link
+                  to={to}
                   data-menu-link
-                  onClick={(e) => go(e, id)}
+                  onClick={() => onNav(to)}
                   style={mono}
                   className={`flex items-center justify-between px-5 py-4 text-[12px] uppercase tracking-wide ${
                     active ? "text-[#B8913F]" : "text-neutral-800"
@@ -201,7 +191,7 @@ export default function Navbar() {
                 >
                   {label}
                   {active ? <span className="h-[7px] w-[7px] bg-[#B8913F]" /> : <ArrowUpRight />}
-                </a>
+                </Link>
               </li>
             );
           })}
