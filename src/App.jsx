@@ -107,7 +107,6 @@ const App = () => {
           <Route path="/services" element={<ServicesP />} />
           <Route path="/contact" element={<ContactP />} />
           {/* <Route path="/projects/:slug" element={<ProjectDetail />} /> */}
-          <Route path="*" element={<NotFound />} />
         </Routes>
         <BottomSections />
       </BrowserRouter>
